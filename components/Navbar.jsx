@@ -3,13 +3,14 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   CaretDown,
   List,
   X,
   House,
   Briefcase,
+  FolderOpen,
   BookOpenText,
   PhoneCall,
   Code,
@@ -39,10 +40,14 @@ const SERVICES = [
 // الصفحات اللي بتبدأ بقسم غامق والنافبار شفاف فوقه عند الصفر (الموقع الرئيسي بس)
 const HERO_PATHS = ["/", "/works"];
 
+// صفحة الاستشارة اللي زرار "اطلب استشارة" بيروحلها
+const CONSULT_PATH = "/consultation";
+
 // site: "main" (www) | "security" | "software"
 // على الـ subdomains الـ "/" هو صفحة القسم، فمنعتمدش على usePathname هناك
 export default function Navbar({ site = "main" }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
   const [servicesOpen, setServicesOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -106,6 +111,23 @@ export default function Navbar({ site = "main" }) {
     return () => io.disconnect();
   }, [isHome]);
 
+  // جينا من subdomain لصفحة الاستشارة برابط فيه ?consult=1: افتح البوب أب
+  // (من الـ subdomain بنعمل تحميل كامل للصفحة، فالبوب أب مش بيفضل مفتوح لوحده)
+  useEffect(() => {
+    if (!onMain || pathname !== CONSULT_PATH) return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("consult") !== "1") return;
+
+    const t = setTimeout(() => {
+      // ننظف الرابط (من جوه الـ timeout عشان Strict Mode في الـ dev)
+      window.history.replaceState(null, "", CONSULT_PATH);
+      openContactModal("استشارة مجانية");
+    }, 300);
+
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [onMain, pathname]);
+
   // Escape + قفل سكرول الصفحة لما القائمة مفتوحة
   useEffect(() => {
     if (!isOpen) return;
@@ -125,10 +147,15 @@ export default function Navbar({ site = "main" }) {
     setIsOpen(false);
   }
 
+  // يفتح البوب أب + يروح لصفحة الاستشارة
   function handleRequestClick() {
-    document
-      .getElementById("cta-section")
-      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    // على الـ subdomains: روح للموقع الرئيسي، والـ effect فوق هيفتح البوب أب هناك
+    if (!onMain) {
+      window.location.assign(`${mainHref(site, CONSULT_PATH)}?consult=1`);
+      return;
+    }
+
+    if (pathname !== CONSULT_PATH) router.push(CONSULT_PATH);
     openContactModal("استشارة مجانية");
   }
 
@@ -276,6 +303,16 @@ export default function Navbar({ site = "main" }) {
                     })}
                   </div>
                 </div>
+              </li>
+
+              <li>
+                <Link
+                  href={mainHref(site, "/works")}
+                  aria-current={active.works ? "page" : undefined}
+                  className={desktopLink(active.works)}
+                >
+                  أعمالنا
+                </Link>
               </li>
 
               <li>
@@ -463,8 +500,24 @@ export default function Navbar({ site = "main" }) {
               </div>
             </li>
 
-            {/* المدونة */}
+            {/* أعمالنا */}
             <li {...reveal(2)}>
+              <Link
+                href={mainHref(site, "/works")}
+                onClick={closeMenu}
+                aria-current={active.works ? "page" : undefined}
+                className={mobileRow(active.works)}
+              >
+                <span className={iconBox(active.works)}>
+                  <FolderOpen size={24} weight="duotone" />
+                </span>
+                <span className={labelCls(active.works)}>أعمالنا</span>
+                <ArrowLeft size={18} weight="bold" className="text-ink/30" />
+              </Link>
+            </li>
+
+            {/* المدونة */}
+            <li {...reveal(3)}>
               <Link
                 href={mainHref(site, "/blog")}
                 onClick={closeMenu}
@@ -480,7 +533,7 @@ export default function Navbar({ site = "main" }) {
             </li>
 
             {/* تواصل معنا */}
-            <li {...reveal(3)}>
+            <li {...reveal(4)}>
               <Link
                 href={mainHref(site, "/#contact")}
                 onClick={closeMenu}
@@ -497,7 +550,7 @@ export default function Navbar({ site = "main" }) {
           </ul>
 
           {/* زر الاستشارة في آخر الشاشة */}
-          <div {...reveal(4, "relative z-10 mt-auto pt-8")}>
+          <div {...reveal(5, "relative z-10 mt-auto pt-8")}>
             <button
               type="button"
               onClick={handleMobileRequestClick}

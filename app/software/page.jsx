@@ -155,7 +155,7 @@ export default function SoftwarePage() {
         subtitle="من الفكرة إلى الإطلاق، نصمم وننفّذ حلولاً برمجية مخصصة بدقة هندسية وتجربة مستخدم استثنائية."
         screenshot="/screenshots/software-hero.webp"
       />
-      <TechStack />
+      {/* <TechStack /> */}
       <FeatureGrid
         title="خدماتنا البرمجية"
         subtitle="مجموعة متكاملة من الحلول التقنية المصممة خصيصاً لاحتياجات عملك."

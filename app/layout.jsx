@@ -35,9 +35,7 @@ export const metadata = {
     template: `%s | ${SITE_NAME}`,
   },
   description,
-  alternates: {
-    canonical: "/",
-  },
+  // الـ canonical اتشال من هنا: كل صفحة بتعرّف الـ canonical بتاعها
   icons: {
     icon: [{ url: "/logo.webp", type: "image/webp" }],
     shortcut: "/logo.webp",
@@ -73,6 +71,7 @@ export default function RootLayout({ children }) {
     <html
       lang="ar"
       dir="rtl"
+      data-scroll-behavior="smooth"
       suppressHydrationWarning
       className={`${elMessiri.variable} ${rakkas.variable}`}
     >

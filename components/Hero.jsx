@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import AboutModal from "@/components/AboutModal";
 
 export default function Hero() {
@@ -52,12 +53,12 @@ export default function Hero() {
         </p>
 
         <div className="mt-9 flex flex-wrap items-center gap-3">
-          <a
-            href="#contact"
+          <Link
+            href="/contact"
             className="inline-flex items-center justify-center rounded-full bg-[#c9a66b] px-8 py-3.5 text-sm font-black text-brand-dark outline-none transition-colors duration-300 hover:bg-white focus-visible:ring-2 focus-visible:ring-white"
           >
             ناقش مشروعك معنا
-          </a>
+          </Link>
 
           <button
             type="button"
