@@ -4,11 +4,12 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { Inbox, Users, Menu, X } from "lucide-react";
+import { Inbox, Users, Menu, X, Package } from "lucide-react";
 import LogoutButton from "@/components/admin/LogoutButton";
 
 const NAV = [
   { href: "/admin/leads", label: "طلبات التواصل", icon: Inbox },
+  { href: "/admin/products", label: "منتجات المراقبة", icon: Package },
   { href: "/admin/admins", label: "إدارة الأدمن", icon: Users },
 ];
 

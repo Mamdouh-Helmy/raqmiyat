@@ -11,8 +11,15 @@ const nextConfig = {
   poweredByHeader: false,
 
   images: {
-    qualities: [60, 75],
-  },
+  qualities: [60, 75],
+  remotePatterns: [
+    {
+      protocol: "https",
+      hostname: "res.cloudinary.com",
+      pathname: `/${process.env.CLOUDINARY_CLOUD_NAME}/**`,
+    },
+  ],
+},
 
   experimental: {
     inlineCss: true,

@@ -24,9 +24,7 @@ const services = [
 ];
 
 const socials = [
-  { icon: Instagram, href: "#", label: "انستجرام" },
-  { icon: Linkedin, href: "#", label: "لينكدإن" },
-  { icon: HelpCircle, href: "/#contact", label: "المساعدة" },
+  { icon: Instagram, href: "https://www.instagram.com/raqmyatsa", label: "انستجرام" },
 ];
 
 // site: "main" (www) | "security" | "software"
@@ -34,7 +32,7 @@ export default function Footer({ site = "main" }) {
   const [aboutOpen, setAboutOpen] = useState(false);
   const closeAbout = useCallback(() => setAboutOpen(false), []);
 
-  // المسارات اللي بتبدأ بـ "/" بتخص الموقع الرئيسي، أما "#" فبتفضل زي ما هي
+  // المسارات اللي بتبدأ بـ "/" بتخص الموقع الرئيسي، أما "#" واللينكات الخارجية فبتفضل زي ما هي
   const resolve = (href) => (href.startsWith("/") ? mainHref(site, href) : href);
 
   return (
@@ -123,16 +121,21 @@ export default function Footer({ site = "main" }) {
             وأمنية تتجاوز التوقعات وتدعم رؤية المملكة 2030.
           </p>
           <div className="flex gap-3">
-            {socials.map(({ icon: Icon, href, label }) => (
-              <a
-                key={label}
-                href={resolve(href)}
-                aria-label={label}
-                className="w-9 h-9 rounded-full border border-ink/15 flex items-center justify-center hover:bg-brand hover:border-brand hover:text-white transition-colors"
-              >
-                <Icon size={16} />
-              </a>
-            ))}
+            {socials.map(({ icon: Icon, href, label }) => {
+              // اللينكات الخارجية بتفتح في تاب جديد
+              const external = href.startsWith("http");
+              return (
+                <a
+                  key={label}
+                  href={resolve(href)}
+                  aria-label={label}
+                  {...(external && { target: "_blank", rel: "noopener noreferrer" })}
+                  className="w-9 h-9 rounded-full border border-ink/15 flex items-center justify-center hover:bg-brand hover:border-brand hover:text-white transition-colors"
+                >
+                  <Icon size={16} />
+                </a>
+              );
+            })}
           </div>
         </div>
       </div>

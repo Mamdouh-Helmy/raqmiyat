@@ -3,12 +3,21 @@
 import { headers } from "next/headers";
 import { SITE_URL, SECURITY_URL, SOFTWARE_URL, siteKeyFromHost } from "@/lib/site";
 import { posts } from "@/lib/posts";
+import { getVisibleProducts } from "@/lib/products";
 
 export default async function sitemap() {
   const key = siteKeyFromHost((await headers()).get("host") || "");
 
   if (key === "security") {
-    return [{ url: SECURITY_URL, changeFrequency: "monthly", priority: 1 }];
+    const products = await getVisibleProducts();
+    return [
+      { url: SECURITY_URL, changeFrequency: "monthly", priority: 1 },
+      ...products.map((p) => ({
+        url: `${SECURITY_URL}/products/${p.id}`,
+        changeFrequency: "monthly",
+        priority: 0.6,
+      })),
+    ];
   }
   if (key === "software") {
     return [{ url: SOFTWARE_URL, changeFrequency: "monthly", priority: 1 }];

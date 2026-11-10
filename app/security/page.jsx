@@ -5,11 +5,16 @@ import SiteMonitoring from "@/components/SiteMonitoring";
 import SurveillanceFeatures from "@/components/SurveillanceFeatures";
 import BeforeAfterCompare from "@/components/BeforeAfterCompare";
 import SecurityServices from "@/components/SecurityServices";
+import ProductsShowcase from "@/components/ProductsShowcase";
 import ProcessSteps from "@/components/ProcessSteps";
 import Testimonial from "@/components/Testimonial";
 import CTASection from "@/components/CTASection";
 import Footer from "@/components/Footer";
 import { SECURITY_URL } from "@/lib/site";
+import { getVisibleProducts } from "@/lib/products";
+
+// بيحدّث الصفحة كل دقيقة عشان المنتجات الجديدة تظهر
+export const revalidate = 60;
 
 export const metadata = {
   title: "أنظمة كاميرات المراقبة",
@@ -33,8 +38,6 @@ export const metadata = {
     url: SECURITY_URL,
   },
 };
-
-// ...من هنا `const items = [...]` و `export default function SecurityPage()` بدون أي تغيير
 
 // icon هنا اسم (string) مش كومبوننت — SecurityServices بيحوله للأيقونة الفعلية
 // الأرقام في stats تقديرية، عدّلها حسب مواصفاتكم الفعلية
@@ -226,7 +229,9 @@ const items = [
   },
 ];
 
-export default function SecurityPage() {
+export default async function SecurityPage() {
+  const products = await getVisibleProducts();
+
   return (
     <main className="bg-paper">
       <Navbar site="security" />
@@ -254,6 +259,7 @@ export default function SecurityPage() {
         subtitle="من التركيب إلى الصيانة، نغطي كل احتياجاتك في حماية موقعك بالكاميرات."
         items={items}
       />
+      <ProductsShowcase products={products} />
       <ProcessSteps />
       <Testimonial />
       <CTASection />
