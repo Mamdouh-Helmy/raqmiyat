@@ -1,127 +1,352 @@
-import Link from "next/link";
-import { notFound } from "next/navigation";
-import { ArrowRight, WhatsappLogo } from "@phosphor-icons/react/dist/ssr";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
-import ProductGallery from "@/components/ProductGallery";
-import { getProductById } from "@/lib/products";
-import { productWhatsappLink } from "@/lib/whatsapp";
-import { formatPrice } from "@/lib/format";
-import { LATTICE } from "@/lib/lattice";
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import Image from "next/image";
+import { useRouter } from "next/navigation";
+import {
+  Plus,
+  RefreshCw,
+  Package,
+  Pencil,
+  Trash2,
+  Eye,
+  EyeOff,
+  X,
+  Link2,
+  Check,
+} from "lucide-react";
+import ProductForm from "@/components/admin/ProductForm";
 import { SECURITY_URL } from "@/lib/site";
 
-export const revalidate = 60;
+const fmt = (n) => Number(n).toLocaleString("ar-SA");
 
-export async function generateMetadata({ params }) {
-  const { id } = await params;
-  const product = await getProductById(id);
-  if (!product) return {};
+export default function AdminProductsPage() {
+  const router = useRouter();
+  const [products, setProducts] = useState([]);
+  const [status, setStatus] = useState("loading"); // loading | idle | error
+  const [reloadKey, setReloadKey] = useState(0);
 
-  // المنتج المخفي: يفتح بالرابط بس ومايتفهرسش
-  if (!product.visible) {
-    return {
-      title: product.name,
-      robots: { index: false, follow: false },
+  const [editing, setEditing] = useState(null); // null | "new" | product
+  const [confirmId, setConfirmId] = useState(null);
+  const [deletingId, setDeletingId] = useState(null);
+  const [togglingId, setTogglingId] = useState(null);
+  const [rowErrorId, setRowErrorId] = useState(null);
+  const [copiedId, setCopiedId] = useState(null);
+
+  useEffect(() => {
+    let ignore = false;
+
+    async function load() {
+      try {
+        const res = await fetch("/api/products?all=1");
+        if (ignore) return;
+        if (res.status === 401) {
+          router.push("/admin/login");
+          return;
+        }
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        if (ignore) return;
+        setProducts(data.products || []);
+        setStatus("idle");
+      } catch {
+        if (!ignore) setStatus("error");
+      }
+    }
+
+    load();
+    return () => {
+      ignore = true;
     };
+  }, [router, reloadKey]);
+
+  // قفل سكرول الصفحة والمودال مفتوح
+  useEffect(() => {
+    document.body.style.overflow = editing ? "hidden" : "";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [editing]);
+
+  function refresh() {
+    setStatus("loading");
+    setReloadKey((k) => k + 1);
   }
 
-  const description =
-    product.description.slice(0, 150) || `${product.name} من رقميات لأنظمة المراقبة.`;
-  const url = `${SECURITY_URL.replace(/\/$/, "")}/products/${product.id}`;
+  function handleSaved(saved) {
+    setProducts((prev) =>
+      prev.some((p) => p._id === saved._id)
+        ? prev.map((p) => (p._id === saved._id ? saved : p))
+        : [saved, ...prev]
+    );
+    setEditing(null);
+  }
 
-  return {
-    title: product.name,
-    description,
-    alternates: { canonical: url },
-    openGraph: {
-      type: "website",
-      locale: "ar_SA",
-      siteName: "رقميات",
-      title: `${product.name} | رقميات`,
-      description,
-      url,
-      images: product.images[0] ? [{ url: product.images[0].url }] : [],
-    },
-  };
-}
+  // رابط المنتج على الـ subdomain (شغال للظاهر والمخفي)
+  async function copyLink(p) {
+    const url = `${SECURITY_URL.replace(/\/$/, "")}/products/${p._id}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedId(p._id);
+      setTimeout(() => setCopiedId((c) => (c === p._id ? null : c)), 2000);
+    } catch {
+      window.prompt("انسخ الرابط:", url);
+    }
+  }
 
-export default async function ProductPage({ params }) {
-  const { id } = await params;
-  const product = await getProductById(id);
-  if (!product) notFound();
+  async function toggleVisible(p) {
+    setTogglingId(p._id);
+    setRowErrorId(null);
+    try {
+      const res = await fetch(`/api/products/${p._id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ visible: !p.visible }),
+      });
+      if (res.status === 401) {
+        router.push("/admin/login");
+        return;
+      }
+      if (!res.ok) throw new Error();
+      const data = await res.json();
+      setProducts((prev) => prev.map((x) => (x._id === p._id ? data.product : x)));
+    } catch {
+      setRowErrorId(p._id);
+    } finally {
+      setTogglingId(null);
+    }
+  }
 
-  const hasDiscount = product.discountPrice != null;
+  async function deleteProduct(id) {
+    setDeletingId(id);
+    setRowErrorId(null);
+    try {
+      const res = await fetch(`/api/products/${id}`, { method: "DELETE" });
+      if (res.status === 401) {
+        router.push("/admin/login");
+        return;
+      }
+      if (!res.ok && res.status !== 404) throw new Error();
+      setProducts((prev) => prev.filter((p) => p._id !== id));
+      setConfirmId(null);
+    } catch {
+      setRowErrorId(id);
+    } finally {
+      setDeletingId(null);
+    }
+  }
+
+  const stats = useMemo(
+    () => [
+      { label: "إجمالي المنتجات", value: products.length },
+      { label: "ظاهرة", value: products.filter((p) => p.visible).length },
+      { label: "مخفية", value: products.filter((p) => !p.visible).length },
+    ],
+    [products]
+  );
 
   return (
-    <main className="bg-paper">
-      <Navbar site="security" />
-
-      {/* شريط أخضر رفيع: بيحافظ على شكل النافبار وفيه الرجوع */}
-      <div className="bg-brand pb-5 pt-24 text-white md:pt-28" style={LATTICE}>
-        <div className="container-x">
-          <Link
-            href="/#products"
-            className="inline-flex items-center gap-2 text-sm font-bold text-white/70 transition hover:text-white"
+    <div className="container-x py-10">
+      <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
+        <div>
+          <h1 className="text-2xl font-black text-ink">منتجات المراقبة</h1>
+          <p className="text-ink/45 text-sm mt-1">
+            المنتجات اللي بتظهر في قسم أنظمة المراقبة. المنتج المخفي ليه رابط خاص تقدر تبعته للعميل.
+          </p>
+        </div>
+        <div className="flex items-center gap-3">
+          <button
+            onClick={refresh}
+            className="flex items-center gap-2 text-sm font-bold text-brand border border-brand/20 hover:bg-brand-soft px-4 py-2.5 rounded-xl transition-colors"
           >
-            <ArrowRight size={16} weight="bold" />
-            كل المنتجات
-          </Link>
+            <RefreshCw size={15} /> تحديث
+          </button>
+          <button
+            onClick={() => setEditing("new")}
+            className="flex items-center gap-2 text-sm font-bold text-white bg-brand hover:bg-brand-dark px-4 py-2.5 rounded-xl transition-colors"
+          >
+            <Plus size={16} /> إضافة منتج
+          </button>
         </div>
       </div>
 
-      <section className="container-x py-10 md:py-16">
-        <div className="grid gap-10 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:gap-20">
-          <ProductGallery images={product.images} name={product.name} />
+      <div className="grid grid-cols-3 gap-3 mb-8 max-w-lg">
+        {stats.map((s) => (
+          <div key={s.label} className="border border-ink/10 rounded-2xl px-4 py-3.5 bg-white">
+            <p className="text-2xl font-black text-ink tabular-nums">{s.value}</p>
+            <p className="text-[11px] text-ink/40 font-bold mt-0.5">{s.label}</p>
+          </div>
+        ))}
+      </div>
 
-          <div className="lg:pt-2">
-            <h1 className="font-heading text-3xl font-extrabold leading-tight text-ink md:text-5xl">
-              {product.name}
-            </h1>
+      {status === "error" ? (
+        <div className="border border-red-100 bg-red-50 rounded-2xl p-14 text-center text-red-600 text-sm">
+          تعذر تحميل المنتجات، حاول تعمل تحديث.
+        </div>
+      ) : products.length === 0 ? (
+        <div className="border border-ink/10 rounded-2xl p-16 text-center">
+          <Package size={28} className="mx-auto text-ink/20 mb-3" />
+          <p className="text-ink/40 text-sm">
+            {status === "loading" ? "جارِ التحميل..." : "لا يوجد منتجات حتى الآن."}
+          </p>
+        </div>
+      ) : (
+        <div className="border border-ink/10 rounded-2xl divide-y divide-ink/5 bg-white overflow-hidden">
+          {products.map((p) => {
+            const confirming = confirmId === p._id;
+            const deleting = deletingId === p._id;
+            const toggling = togglingId === p._id;
+            const hasDiscount = p.discountPrice != null;
+            const copied = copiedId === p._id;
 
-            <div className="mt-6 flex flex-wrap items-baseline gap-x-4 gap-y-2">
-              <span className="font-heading text-4xl font-extrabold text-brand md:text-5xl">
-                {formatPrice(product.discountPrice ?? product.price)}
-              </span>
-              {hasDiscount && (
-                <>
-                  <span className="text-lg text-ink/40 line-through">
-                    {formatPrice(product.price)}
-                  </span>
-                  <span className="text-sm font-bold text-brand">
-                    وفّر {product.discountPercent.toLocaleString("ar-SA")}٪
-                  </span>
-                </>
-              )}
-            </div>
+            return (
+              <div key={p._id} className="p-5 flex flex-col sm:flex-row sm:items-center gap-4">
+                <div className="relative w-20 h-20 rounded-xl overflow-hidden border border-ink/10 bg-ink/[0.02] shrink-0">
+                  {p.images?.[0] && (
+                    <Image
+                      src={p.images[0].url}
+                      alt={p.name}
+                      fill
+                      sizes="80px"
+                      className="object-cover"
+                    />
+                  )}
+                  {p.images?.length > 1 && (
+                    <span className="absolute bottom-1 left-1 text-[10px] font-black text-white bg-black/60 px-1.5 py-0.5 rounded-full">
+                      {p.images.length}+
+                    </span>
+                  )}
+                </div>
 
-            <a
-              href={productWhatsappLink(product)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-8 inline-flex w-full items-center justify-center gap-3 rounded-lg bg-[#25D366] px-9 py-4 font-bold text-white transition hover:brightness-95 sm:w-auto"
-            >
-              <WhatsappLogo size={24} weight="fill" />
-              اطلب عبر واتساب
-            </a>
-            <p className="mt-3 text-sm text-ink/55">
-              هيفتح واتساب برسالة جاهزة فيها اسم المنتج وسعره ورابطه.
-            </p>
+                <div className="flex-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2 mb-1">
+                    <span className="font-black text-ink truncate">{p.name}</span>
+                    {!p.visible && (
+                      <span className="text-[11px] font-bold text-ink/50 bg-ink/5 px-2.5 py-1 rounded-full">
+                        مخفي: بالرابط فقط
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 text-sm">
+                    {hasDiscount ? (
+                      <>
+                        <span className="font-black text-ink">{fmt(p.discountPrice)} ر.س</span>
+                        <span className="text-ink/35 line-through text-xs">{fmt(p.price)}</span>
+                        <span className="text-[11px] font-bold text-brand bg-brand-soft px-2 py-0.5 rounded-full">
+                          خصم {fmt(p.discountPercent)}%
+                        </span>
+                      </>
+                    ) : (
+                      <span className="font-black text-ink">{fmt(p.price)} ر.س</span>
+                    )}
+                  </div>
+                  {p.description && (
+                    <p className="text-xs text-ink/45 mt-1.5 line-clamp-1">{p.description}</p>
+                  )}
+                  {rowErrorId === p._id && (
+                    <p className="text-[11px] text-red-600 mt-1.5">حصل خطأ، حاول مرة أخرى.</p>
+                  )}
+                </div>
 
-            {product.description && (
-              <div className="mt-10 max-w-xl border-t border-ink/10 pt-8">
-                <h2 className="mb-3 font-heading text-lg font-bold text-ink">
-                  عن المنتج
-                </h2>
-                <p className="whitespace-pre-line leading-loose text-ink/75">
-                  {product.description}
-                </p>
+                <div className="shrink-0 flex items-center gap-1.5">
+                  {confirming ? (
+                    <div className="flex items-center gap-3">
+                      <button
+                        onClick={() => deleteProduct(p._id)}
+                        disabled={deleting}
+                        className="text-xs font-bold text-white bg-red-600 hover:bg-red-700 disabled:opacity-60 px-3.5 py-2 rounded-lg transition-colors"
+                      >
+                        {deleting ? "جارِ الحذف..." : "تأكيد الحذف"}
+                      </button>
+                      <button
+                        onClick={() => setConfirmId(null)}
+                        disabled={deleting}
+                        className="text-xs font-bold text-ink/50 hover:text-ink transition-colors"
+                      >
+                        إلغاء
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      <button
+                        onClick={() => copyLink(p)}
+                        aria-label={`نسخ رابط ${p.name}`}
+                        title={copied ? "تم النسخ" : "نسخ رابط المنتج"}
+                        className={`p-2 rounded-lg transition-colors ${
+                          copied
+                            ? "text-green-600 bg-green-50"
+                            : "text-ink/40 hover:text-ink hover:bg-ink/5"
+                        }`}
+                      >
+                        {copied ? <Check size={16} /> : <Link2 size={16} />}
+                      </button>
+                      <button
+                        onClick={() => toggleVisible(p)}
+                        disabled={toggling}
+                        aria-label={p.visible ? "إخفاء المنتج" : "إظهار المنتج"}
+                        title={p.visible ? "إخفاء من القائمة" : "إظهار في القائمة"}
+                        className={`p-2 rounded-lg transition-colors disabled:opacity-50 ${
+                          p.visible
+                            ? "text-brand hover:bg-brand-soft"
+                            : "text-ink/30 hover:text-ink hover:bg-ink/5"
+                        }`}
+                      >
+                        {p.visible ? <Eye size={17} /> : <EyeOff size={17} />}
+                      </button>
+                      <button
+                        onClick={() => setEditing(p)}
+                        aria-label={`تعديل ${p.name}`}
+                        className="p-2 rounded-lg text-ink/40 hover:text-ink hover:bg-ink/5 transition-colors"
+                      >
+                        <Pencil size={16} />
+                      </button>
+                      <button
+                        onClick={() => {
+                          setRowErrorId(null);
+                          setConfirmId(p._id);
+                        }}
+                        aria-label={`حذف ${p.name}`}
+                        className="p-2 rounded-lg text-ink/30 hover:text-red-600 hover:bg-red-50 transition-colors"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </>
+                  )}
+                </div>
               </div>
-            )}
+            );
+          })}
+        </div>
+      )}
+
+      {/* مودال الإضافة / التعديل */}
+      {editing && (
+        <div className="fixed inset-0 z-[60] flex items-start sm:items-center justify-center p-0 sm:p-6">
+          <div className="absolute inset-0 bg-black/40" onClick={() => setEditing(null)} />
+          <div className="relative bg-white w-full sm:max-w-2xl max-h-full sm:max-h-[90vh] overflow-y-auto sm:rounded-2xl shadow-xl">
+            <div className="sticky top-0 z-10 flex items-center justify-between bg-white border-b border-ink/10 px-6 py-4">
+              <h2 className="font-black text-ink">
+                {editing === "new" ? "إضافة منتج جديد" : "تعديل المنتج"}
+              </h2>
+              <button
+                onClick={() => setEditing(null)}
+                aria-label="إغلاق"
+                className="text-ink/40 hover:text-ink transition-colors"
+              >
+                <X size={20} />
+              </button>
+            </div>
+            <div className="p-6">
+              <ProductForm
+                key={editing === "new" ? "new" : editing._id}
+                product={editing === "new" ? null : editing}
+                onSaved={handleSaved}
+                onCancel={() => setEditing(null)}
+              />
+            </div>
           </div>
         </div>
-      </section>
-
-      <Footer site="security" />
-    </main>
+      )}
+    </div>
   );
 }
