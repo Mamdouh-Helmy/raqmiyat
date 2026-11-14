@@ -16,9 +16,11 @@ import {
   Code,
   ShieldCheck,
   ArrowLeft,
+  FilePdf,
 } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 import { useContactModal } from "./ContactModalProvider";
+import PdfModal from "./PdfModal";
 import { mainHref, SERVICE_URLS } from "@/lib/links";
 
 // key = اسم الـ subdomain. الرابط الفعلي من SERVICE_URLS
@@ -52,6 +54,7 @@ export default function Navbar({ site = "main" }) {
   const [servicesOpen, setServicesOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [contactInView, setContactInView] = useState(false);
+  const [pdfOpen, setPdfOpen] = useState(false);
   const [prevPathname, setPrevPathname] = useState(pathname);
   const { openContactModal } = useContactModal();
 
@@ -62,6 +65,7 @@ export default function Navbar({ site = "main" }) {
     setIsOpen(false);
     setServicesOpen(false);
     setContactInView(false);
+    setPdfOpen(false);
   }
 
   const onMain = site === "main";
@@ -162,6 +166,12 @@ export default function Navbar({ site = "main" }) {
   function handleMobileRequestClick() {
     closeMenu();
     handleRequestClick();
+  }
+
+  // الملف التعريفي: بيفتح العارض (ديسكتوب وموبايل)
+  function openProfile() {
+    closeMenu();
+    setPdfOpen(true);
   }
 
   // ───── ستايلات الديسكتوب ─────
@@ -323,6 +333,18 @@ export default function Navbar({ site = "main" }) {
                 >
                   المدونة
                 </Link>
+              </li>
+
+              {/* الملف التعريفي */}
+              <li>
+                <button
+                  type="button"
+                  onClick={openProfile}
+                  className={desktopLink(pdfOpen)}
+                >
+                  <FilePdf size={16} weight="duotone" />
+                  الملف التعريفي
+                </button>
               </li>
 
               <li>
@@ -547,10 +569,25 @@ export default function Navbar({ site = "main" }) {
                 <ArrowLeft size={18} weight="bold" className="text-ink/30" />
               </Link>
             </li>
+
+            {/* الملف التعريفي */}
+            <li {...reveal(5)}>
+              <button
+                type="button"
+                onClick={openProfile}
+                className={mobileRow(false)}
+              >
+                <span className={iconBox(false)}>
+                  <FilePdf size={24} weight="duotone" />
+                </span>
+                <span className={labelCls(false)}>الملف التعريفي</span>
+                <ArrowLeft size={18} weight="bold" className="text-ink/30" />
+              </button>
+            </li>
           </ul>
 
           {/* زر الاستشارة في آخر الشاشة */}
-          <div {...reveal(5, "relative z-10 mt-auto pt-8")}>
+          <div {...reveal(6, "relative z-10 mt-auto pt-8")}>
             <button
               type="button"
               onClick={handleMobileRequestClick}
@@ -567,6 +604,9 @@ export default function Navbar({ site = "main" }) {
 
       {/* مساحة بديلة للصفحات من غير هيرو (الـ header fixed) */}
       {!isHeroPage && <div aria-hidden="true" className="h-[4.5rem]" />}
+
+      {/* نافذة الملف التعريفي: برا الـ header عشان الـ backdrop-blur */}
+      <PdfModal open={pdfOpen} onClose={() => setPdfOpen(false)} />
     </>
   );
 }
