@@ -34,7 +34,7 @@ const iconBtn =
   "flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white/90 ring-1 ring-white/10 backdrop-blur transition hover:bg-white/20 hover:text-white active:scale-95";
 
 const arrowBtn =
-  "absolute top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-white ring-1 ring-white/15 backdrop-blur-md transition hover:bg-[#c6f07a] hover:text-[#06110c] active:scale-95 disabled:pointer-events-none disabled:opacity-0 sm:h-14 sm:w-14";
+  "absolute top-1/2 z-10 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-white ring-1 ring-white/15 backdrop-blur-md transition hover:bg-[#c6f07a] hover:text-[#06110c] active:scale-95 disabled:pointer-events-none disabled:opacity-0 sm:flex sm:h-14 sm:w-14";
 
 export default function PdfModal({ open, onClose }) {
   const dialogRef = useRef(null);
@@ -335,9 +335,6 @@ export default function PdfModal({ open, onClose }) {
               />
             ))}
           </div>
-          {/* <p className="mt-2 text-center text-[11px] text-white/40">
-            اسحب للتنقل · لف الموبايل أفقياً لعرض أكبر
-          </p> */}
         </div>
       </footer>
     </div>
