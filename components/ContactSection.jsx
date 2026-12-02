@@ -92,11 +92,11 @@ export default function ContactSection() {
             <div>
               <p className="mb-2 text-xs font-bold text-white/50">راسلنا</p>
               <a
-                href="mailto:raqmyat@raqmyat.com"
+                href="mailto:info@rqmyat.sa"
                 dir="ltr"
                 className="inline-block break-all text-right text-xl font-black outline-none transition-colors duration-300 hover:text-sand focus-visible:text-sand md:text-2xl"
               >
-                raqmyat@raqmyat.com
+                info@rqmyat.sa
               </a>
             </div>
 

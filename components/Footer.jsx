@@ -59,8 +59,8 @@ export default function Footer({ site = "main" }) {
               <span className="w-8 h-8 rounded-lg bg-brand-soft flex items-center justify-center shrink-0">
                 <Mail size={15} className="text-brand" />
               </span>
-              <a href="mailto:raqmyat@raqmyat.com" className="hover:text-brand transition-colors">
-                raqmyat@raqmyat.com
+              <a href="mailto:info@rqmyat.sa" className="hover:text-brand transition-colors">
+                info@rqmyat.sa
               </a>
             </li>
           </ul>

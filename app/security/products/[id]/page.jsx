@@ -1,6 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, WhatsappLogo } from "@phosphor-icons/react/dist/ssr";
+import {
+  ArrowRight,
+  WhatsappLogo,
+  ShieldCheck,
+  Wrench,
+  Headphones,
+} from "@phosphor-icons/react/dist/ssr";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import ProductGallery from "@/components/ProductGallery";
@@ -11,6 +17,13 @@ import { LATTICE } from "@/lib/lattice";
 import { SECURITY_URL } from "@/lib/site";
 
 export const revalidate = 60;
+
+// نص مؤقت: عدّله حسب الواقع أو شيل الشريط
+const PERKS = [
+  { Icon: ShieldCheck, title: "ضمان", text: "ضمان على المنتج" },
+  { Icon: Wrench, title: "تركيب", text: "تركيب احترافي" },
+  { Icon: Headphones, title: "دعم فني", text: "متابعة بعد الشراء" },
+];
 
 export async function generateMetadata({ params }) {
   const { id } = await params;
@@ -59,7 +72,7 @@ export default async function ProductPage({ params }) {
       <Navbar site="security" />
 
       <section
-        className="overflow-x-clip bg-brand pb-10 pt-24 text-white md:pb-24 md:pt-36"
+        className="overflow-x-clip bg-brand pb-12 pt-24 text-white md:pb-24 md:pt-36"
         style={LATTICE}
       >
         <div className="container-x">
@@ -71,27 +84,29 @@ export default async function ProductPage({ params }) {
             كل المنتجات
           </Link>
 
-          {/* موبايل: الاسم ← الصور ← السعر. ديسكتوب: النص في عمود والصور في عمود */}
-          <div className="mt-6 grid gap-y-2 lg:mt-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)] lg:gap-x-24 lg:gap-y-0">
-            <div className="lg:col-start-1 lg:row-start-1 lg:self-end">
-              <p className="text-sm font-bold text-sand">أنظمة المراقبة</p>
-              <h1 className="mt-3 font-heading text-4xl font-extrabold leading-tight md:text-6xl">
-                {product.name}
-              </h1>
-            </div>
-
-            <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center">
+          <div className="mt-6 grid items-center gap-10 lg:mt-10 lg:grid-cols-2 lg:gap-20">
+            {/* الصور: فوق على الموبايل */}
+            <div className="mx-auto w-full max-w-[34rem] lg:order-2">
               <ProductGallery images={product.images} name={product.name} />
             </div>
 
-            <div className="lg:col-start-1 lg:row-start-2 lg:self-start">
-              <div className="flex flex-wrap items-baseline gap-x-4 gap-y-2 lg:mt-8">
-                <span className="font-heading text-4xl font-extrabold md:text-5xl">
+            {/* النص */}
+            <div className="lg:order-1">
+              <p className="text-sm font-bold text-sand">أنظمة المراقبة</p>
+              <h1
+                dir="auto"
+                className="mt-3 font-sans text-3xl font-extrabold leading-tight md:text-5xl"
+              >
+                {product.name}
+              </h1>
+
+              <div className="mt-7 flex flex-wrap items-baseline gap-x-4 gap-y-2">
+                <span className="font-heading text-5xl font-extrabold md:text-6xl">
                   {formatPrice(product.discountPrice ?? product.price)}
                 </span>
                 {hasDiscount && (
                   <>
-                    <span className="text-lg text-white/40 line-through">
+                    <span className="text-xl text-white/40 line-through">
                       {formatPrice(product.price)}
                     </span>
                     <span className="rounded-full bg-sand px-3 py-1 text-xs font-extrabold text-brand-dark">
@@ -101,12 +116,18 @@ export default async function ProductPage({ params }) {
                 )}
               </div>
 
+              {product.description && (
+                <p className="mt-6 line-clamp-4 max-w-xl whitespace-pre-line leading-loose text-white/70">
+                  {product.description}
+                </p>
+              )}
+
               {/* الزرار هنا للديسكتوب بس، والموبايل ليه شريط ثابت تحت */}
               <a
                 href={whatsapp}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-10 hidden items-center justify-center gap-3 rounded-full bg-[#25D366] px-9 py-4 font-bold text-white transition hover:brightness-95 lg:inline-flex"
+                className="mt-8 hidden items-center justify-center gap-3 rounded-full bg-[#25D366] px-9 py-4 font-bold text-white transition hover:brightness-95 lg:inline-flex"
               >
                 <WhatsappLogo size={24} weight="fill" />
                 اطلب عبر واتساب
@@ -114,6 +135,21 @@ export default async function ProductPage({ params }) {
               <p className="mt-3 hidden text-xs text-white/55 lg:block">
                 هيفتح واتساب برسالة جاهزة فيها اسم المنتج وسعره ورابطه.
               </p>
+
+              {/* شريط المميزات */}
+              <ul className="mt-10 grid gap-3 border-t border-white/10 pt-8 sm:grid-cols-3">
+                {PERKS.map(({ Icon, title, text }) => (
+                  <li key={title} className="flex items-center gap-3">
+                    <span className="grid size-11 shrink-0 place-items-center rounded-full bg-white/10 text-sand">
+                      <Icon size={22} weight="duotone" />
+                    </span>
+                    <span className="leading-tight">
+                      <span className="block text-sm font-bold">{title}</span>
+                      <span className="block text-xs text-white/60">{text}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
         </div>
