@@ -13,15 +13,26 @@ import {
 
 export const PROFILE_PDF = "/raqmiyat-profile.pdf";
 
-// الصفحات: public/profile/page-1.webp ... page-8.webp  (+ thumb-N.webp للمصغّرات)
+// الصفحات: public/profile/page-1.webp ... page-18.webp  (+ thumb-N.webp للمصغّرات)
+// الترتيب والعدد لازم يطابقوا صفحات الـ PDF بالظبط
 const PAGES = [
   "الغلاف",
   "من نحن",
   "رؤيتنا ومهمتنا",
   "خدماتنا",
   "الحلول والأنظمة",
+  "تكامل الأنظمة",
   "منهجية العمل",
   "لماذا رقميات؟",
+  "لماذا نختلف",
+  "أعمالنا",
+  "أرقامنا",
+  "متجر إلكتروني",
+  "نظام مراقبة",
+  "مخزون وفواتير",
+  "حجز مواعيد",
+  "لوحة تحليل مبيعات",
+  "ربط الدفع وواتساب",
   "تواصل معنا",
 ];
 
@@ -40,6 +51,7 @@ export default function PdfModal({ open, onClose }) {
   const dialogRef = useRef(null);
   const startX = useRef(null);
   const moved = useRef(false);
+  const thumbRefs = useRef([]);
 
   const [index, setIndex] = useState(0);
   const [dragX, setDragX] = useState(0);
@@ -89,6 +101,16 @@ export default function PdfModal({ open, onClose }) {
     document.addEventListener("fullscreenchange", onFs);
     return () => document.removeEventListener("fullscreenchange", onFs);
   }, []);
+
+  // مع 18 صفحة شريط المصغّرات بيسكرول: خلّي المصغّرة الحالية ظاهرة دايماً
+  useEffect(() => {
+    if (!open) return;
+    thumbRefs.current[index]?.scrollIntoView({
+      behavior: "smooth",
+      inline: "center",
+      block: "nearest",
+    });
+  }, [index, open]);
 
   function toggleFull() {
     if (document.fullscreenElement) document.exitFullscreen();
@@ -249,7 +271,8 @@ export default function PdfModal({ open, onClose }) {
                 }}
                 className="flex h-full w-full shrink-0 items-center justify-center px-3 py-2 sm:px-20 sm:py-4"
               >
-                {armed && (
+                {/* بنحمّل الصفحة الحالية واللي حواليها بس (مش الـ 18 مرة واحدة) */}
+                {armed && Math.abs(i - index) <= 2 && (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={pageSrc(i)}
@@ -288,11 +311,14 @@ export default function PdfModal({ open, onClose }) {
         {/* المصغّرات: ديسكتوب */}
         <div
           dir="rtl"
-          className="hidden items-center justify-center gap-2.5 overflow-x-auto pb-1 sm:flex"
+          className="hidden items-center gap-2.5 overflow-x-auto py-1 [justify-content:safe_center] [scrollbar-width:none] sm:flex [&::-webkit-scrollbar]:hidden"
         >
           {PAGES.map((title, i) => (
             <button
               key={title}
+              ref={(el) => {
+                thumbRefs.current[i] = el;
+              }}
               type="button"
               onClick={() => setIndex(i)}
               aria-label={`الذهاب إلى ${title}`}

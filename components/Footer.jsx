@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { MapPin, Phone, Mail, Instagram, Linkedin, HelpCircle } from "lucide-react";
+import { SnapchatLogo } from "@phosphor-icons/react";
 import AboutModal from "@/components/AboutModal";
 import { mainHref, SERVICE_URLS } from "@/lib/links";
 
@@ -24,7 +25,8 @@ const services = [
 ];
 
 const socials = [
-  { icon: Instagram, href: "https://www.instagram.com/raqmyatsa", label: "انستجرام" },
+  { icon: Instagram, href: "https://www.instagram.com/rqmyat.sa/", label: "انستجرام" },
+  { icon: SnapchatLogo, href: "https://www.snapchat.com/add/rqmyat.sa", label: "سناب شات" },
 ];
 
 // site: "main" (www) | "security" | "software"
